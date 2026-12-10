@@ -18,6 +18,7 @@
 package de.tudarmstadt.ukp.clarin.webanno.api.format;
 
 import static java.io.File.createTempFile;
+import static java.util.Arrays.asList;
 import static org.apache.commons.io.FileUtils.copyFile;
 import static org.apache.commons.io.FilenameUtils.getBaseName;
 import static org.apache.commons.io.FilenameUtils.getExtension;
@@ -117,7 +118,34 @@ public abstract class UimaReaderWriterFormatSupport_ImplBase
         throws UIMAException, IOException
     {
         var writer = getWriterDescription(aDocument.getProject(), null, aCas);
-        addConfigurationParameters(writer, //
+        return write(aDocument, aCas, aTargetFolder, aStripExtension, writer);
+    }
+
+    /**
+     * Runs the given writer on the CAS and returns the single file it produced. Subclasses can use
+     * this to adjust the writer description (e.g. redirect auxiliary output files) before writing.
+     *
+     * @param aDocument
+     *            the document being exported
+     * @param aCas
+     *            the CAS to be exported
+     * @param aTargetFolder
+     *            the folder the writer writes into
+     * @param aStripExtension
+     *            whether to strip the extension of the original document name
+     * @param aWriter
+     *            the writer description as obtained from {@link #getWriterDescription}
+     * @return the exported file
+     * @throws UIMAException
+     *             if there was an UIMA-level problem
+     * @throws IOException
+     *             if there was an I/O-level problem
+     */
+    protected File write(SourceDocument aDocument, CAS aCas, File aTargetFolder,
+            boolean aStripExtension, AnalysisEngineDescription aWriter)
+        throws UIMAException, IOException
+    {
+        addConfigurationParameters(aWriter, //
                 JCasFileWriter_ImplBase.PARAM_USE_DOCUMENT_ID, true,
                 JCasFileWriter_ImplBase.PARAM_ESCAPE_FILENAME, false,
                 JCasFileWriter_ImplBase.PARAM_TARGET_LOCATION, aTargetFolder,
@@ -128,7 +156,7 @@ public abstract class UimaReaderWriterFormatSupport_ImplBase
         // https://issues.apache.org/jira/browse/UIMA-6200
         AnalysisEngine engine = null;
         try {
-            engine = createEngine(writer);
+            engine = createEngine(aWriter);
             engine.process(aCas);
             collectionProcessComplete(engine);
         }
@@ -137,7 +165,8 @@ public abstract class UimaReaderWriterFormatSupport_ImplBase
         }
 
         if (aTargetFolder.listFiles().length > 1) {
-            throw new IOException("Writers are only allowed to produce exactly one output file. "
+            throw new IOException("Writers are only allowed to produce exactly one output file, "
+                    + "but [" + getName() + "] produced " + asList(aTargetFolder.list()) + ". "
                     + "Writers producing multiple files need to override write() with a suitable implementation.");
         }
 

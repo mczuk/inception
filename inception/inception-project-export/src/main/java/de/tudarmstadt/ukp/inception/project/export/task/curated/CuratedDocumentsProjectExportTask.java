@@ -23,6 +23,7 @@ import static de.tudarmstadt.ukp.clarin.webanno.model.Mode.CURATION;
 import static de.tudarmstadt.ukp.inception.support.WebAnnoConst.CURATION_USER;
 import static java.lang.invoke.MethodHandles.lookup;
 import static org.apache.commons.io.FileUtils.forceDelete;
+import static org.apache.commons.lang3.exception.ExceptionUtils.getRootCauseMessage;
 import static org.slf4j.LoggerFactory.getLogger;
 
 import java.io.File;
@@ -181,10 +182,13 @@ public class CuratedDocumentsProjectExportTask
                             forceDelete(curationFile);
                         }
                         catch (Exception e) {
-                            // error("Unexpected error while exporting project: " +
-                            // ExceptionUtils.getRootCauseMessage(e) );
+                            LOG.error("Unable to export curated document {} as [{}]",
+                                    sourceDocument, format.getId(), e);
                             throw new ProjectExportException(
-                                    "Aborting due to unrecoverable error while exporting!");
+                                    "Aborting due to unrecoverable error while exporting curated "
+                                            + "document [" + sourceDocument.getName() + "] as ["
+                                            + format.getName() + "]: " + getRootCauseMessage(e),
+                                    e);
                         }
                     }
                 }
